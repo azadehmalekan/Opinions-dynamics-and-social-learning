@@ -52,8 +52,37 @@ def Deffuant_Weisbuch_network(x,A, epsilon, mu):
 
 
 
+def Hegselmann_Krause_1(x, epsilon):
 
 
+    # Opinions at time t
+    x_old = x.copy()
+
+    # Opinions at time t+1
+    x_new = np.empty(len(x))
+
+    for i in range(len(x)):
+
+        # Find all confidence neighbors using x(t)
+        neighbors = np.abs(x_old - x_old[i]) <= epsilon
+
+        # Synchronous HK update
+        x_new[i] = np.mean(x_old[neighbors])
+
+    mean_X = x_new.mean()
+
+    return x_new, mean_X
+
+
+def Hegselmann_Krause(x, epsilon):
+
+
+    # Synchronous HK update
+    x_new = get_neighbors_HK(x, epsilon)
+
+    mean_X = x_new.mean()
+
+    return x_new, mean_X
 
 
 @njit
@@ -145,3 +174,22 @@ def weight_matrix_DG(N, mu_dg):
     W = (1 - mu_dg) * np.eye(N) + mu_dg * P
 
     return W
+
+def find_clusters(x, tolerance=1e-3):
+
+    x_sorted = np.sort(x)
+
+    clusters = []
+    current_cluster = [x_sorted[0]]
+
+    for value in x_sorted[1:]:
+
+        if abs(value - current_cluster[-1]) <= tolerance:
+            current_cluster.append(value)
+        else:
+            clusters.append(current_cluster)
+            current_cluster = [value]
+
+    clusters.append(current_cluster)
+
+    return clusters
