@@ -1,13 +1,14 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-# In[5]:
+# In[1]:
 
 
 import numpy as np 
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
-from src.simulation import Deffuant_Weisbuch, Hegselmann_Krause_numba,Degroot,Weight_matrix
+from src.simulation import Deffuant_Weisbuch, Hegselmann_Krause_numba,Degroot, weight_matrix_DG,weight_matrix, Deffuant_Weisbuch_network,Hegselmann_Krause_network
+from src.networks import Erdos_Renyi,Barabasi_Albert_preferential_attachment,Watts_Strogatz
 from src.io import save_run,load_runs
 from IPython.display import HTML
 from matplotlib.animation import FuncAnimation, FFMpegWriter
@@ -15,7 +16,7 @@ import time
 from src.make_save_video import create_save_video,save_opinion_plot,save_mean_opinion_plot
 
 
-# In[6]:
+# In[2]:
 
 
 N = 1000
@@ -25,10 +26,22 @@ epsilon = 0.1
 T_DW = 2_000_000
 T_HK = 1_00
 T_DG= 1_000
+p = 0.3
+K = 10
+N_init = 5
+edge_add = 3
+
 
 x = np.random.rand(N)
-W = Weight_matrix(N,mu_dg)
 
+
+W = weight_matrix_DG(N, mu_dg)  # weight matrix for DG model without any network 
+#A , degree = Erdos_Renyi(N,p)
+#A,degree = Barabasi_Albert_preferential_attachment(N_init,edge_add,3,N)
+#A,degree = Watts_Strogatz(N,K,p )
+#W = weight_matrix(A,mu_dg)
+
+#print(W.sum(axis = 1))
 
 
 
@@ -54,16 +67,21 @@ M_HK[0] = x.mean()
 M_DG[0] = x.mean()
 
 
+# In[5]:
 
 
+print("")
 
-# In[7]:
+
+# In[6]:
 
 
 start = time.time()
 for t in range (1,T_HK):
  
+   
     x_hk , Mean = Hegselmann_Krause_numba(x_hk, epsilon=epsilon)
+    #x_hk , Mean = Hegselmann_Krause_network(x_hk,A, epsilon=epsilon)
     X_HK[:, t] = x_hk
     M_HK[t] = Mean
 print("Execution time:",time.time()- start)
@@ -77,13 +95,14 @@ start = time.time()
 for t in range (1,T_DW ):
     #print(t);
     x_dw , Mean = Deffuant_Weisbuch( x_dw, epsilon=epsilon, mu=mu)
+    #x_dw , Mean = Deffuant_Weisbuch_network( x_dw,A, epsilon=epsilon, mu=mu)
     X_DW[:, t] = x_dw
     M_DW[t] = Mean
 
 print("Execution time:",time.time()- start)
 
 
-# In[9]:
+# In[7]:
 
 
 save_opinion_plot(X_HK, filename="final_opinions_Hegselmann_Krause.png")
@@ -94,7 +113,7 @@ save_mean_opinion_plot(M_DW, filename="mean_opinions_Deffuant_Weisbuch.png")
 save_mean_opinion_plot(M_DG, filename="mean_opinions_Degroot.png")
 
 
-# In[16]:
+# In[8]:
 
 
 create_save_video( X_HK,
@@ -103,7 +122,7 @@ create_save_video( X_HK,
     fps=1)
 
 
-# In[17]:
+# In[9]:
 
 
 create_save_video( X_DW,
@@ -112,7 +131,7 @@ create_save_video( X_DW,
     fps=1)
 
 
-# In[18]:
+# In[12]:
 
 
 create_save_video( X_DG,
@@ -121,30 +140,14 @@ create_save_video( X_DG,
     fps=1)
 
 
-# In[79]:
+# In[11]:
 
 
 save_run(X_DW)
 save_run(X_HK)
 save_run(X_DG)
-
-
-# In[ ]:
-
-
-
-
-
-# In[ ]:
-
-
-
-
-
-# In[12]:
-
-
-X_DG[:,1000]
+save_run(A)
+save_run(W)
 
 
 # In[7]:
@@ -153,8 +156,7 @@ X_DG[:,1000]
 load_runs()
 
 
-# In[7]:
 
 
-get_ipython().system('jupyter nbconvert --to script run_simulation.ipynb')
+
 

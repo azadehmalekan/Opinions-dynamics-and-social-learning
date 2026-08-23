@@ -26,6 +26,32 @@ def Deffuant_Weisbuch(x, epsilon, mu):
 
     return x, mean_X
 
+
+@njit
+def Deffuant_Weisbuch_network(x,A, epsilon, mu):
+
+    N = len(x)
+
+    i = np.random.randint(0, N)
+    j = np.random.randint(0, N)
+
+    while j == i:
+        j = np.random.randint(0, N)
+
+    xi = x[i]
+    xj = x[j]
+    
+    if A[i,j] != 0:
+        if abs(xi - xj) < epsilon:
+            x[i] = xi + mu * (xj - xi)
+            x[j] = xj + mu * (xi - xj)
+
+    mean_X = x.mean()
+
+    return x, mean_X
+
+
+
 def Hegselmann_Krause_1(x, epsilon):
 
 
@@ -69,10 +95,70 @@ def Hegselmann_Krause_numba(x, epsilon):
     return x_new, mean_X
 
 
-import numpy as np
 
 
-def Weight_matrix(N, mu_dg):
+def Hegselmann_Krause_network(x, A, epsilon):
+
+    # Opinions at time t
+    x_old = x.copy()
+
+    # Opinions at time t+1
+    x_new = np.empty(len(x))
+
+    for i in range(len(A)):
+
+        # Network neighbors
+        network_neighbors = (A[i, :] != 0)
+
+        # Bounded-confidence neighbors
+        confidence_neighbors = (
+            np.abs(x_old - x_old[i]) <= epsilon
+        )
+
+        # Must satisfy both conditions
+        neighbors = network_neighbors & confidence_neighbors
+
+        # Include the agent itself
+        neighbors[i] = True
+
+        # Synchronous HK update
+        x_new[i] = np.mean(x_old[neighbors])
+
+    mean_X = x_new.mean()
+
+    return x_new, mean_X
+
+
+
+
+
+
+def Degroot(x, W):
+    x_new = W @ x
+    mean_X = x_new.mean()
+
+    return  x_new, mean_X
+
+
+
+def weight_matrix(A, mu):
+
+    degree = A.sum(axis=1)
+
+    W = np.zeros_like(A, dtype=float)
+
+    for i in range(len(A)):
+
+        if degree[i] > 0:
+            W[i, :] = mu * A[i, :] / degree[i]
+            W[i, i] = 1 - mu
+
+        else:
+            W[i, i] = 1.0
+
+    return W
+
+def weight_matrix_DG(N, mu_dg):
 
     #A = np.random.rand(N, N) < p
     
@@ -88,9 +174,3 @@ def Weight_matrix(N, mu_dg):
     W = (1 - mu_dg) * np.eye(N) + mu_dg * P
 
     return W
-
-def Degroot(x, W):
-    x_new = W @ x
-    mean_X = x_new.mean()
-
-    return  x_new, mean_X
