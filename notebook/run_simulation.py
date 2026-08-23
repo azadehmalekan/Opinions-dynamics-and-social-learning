@@ -7,13 +7,14 @@
 import numpy as np 
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
-from src.simulation import Deffuant_Weisbuch, Hegselmann_Krause_numba,Degroot, weight_matrix_DG,weight_matrix, Deffuant_Weisbuch_network,Hegselmann_Krause_network
+from src.simulation import Deffuant_Weisbuch, Hegselmann_Krause_numba,Degroot
+from src.simulation import weight_matrix_DG,weight_matrix, Deffuant_Weisbuch_network,Hegselmann_Krause_network,find_clusters
 from src.networks import Erdos_Renyi,Barabasi_Albert_preferential_attachment,Watts_Strogatz
 from src.io import save_run,load_runs
 from IPython.display import HTML
 from matplotlib.animation import FuncAnimation, FFMpegWriter
 import time
-from src.make_save_video import create_save_video,save_opinion_plot,save_mean_opinion_plot
+from src.make_save_video import create_save_video,save_opinion_plot,save_mean_opinion_plot,save_hist_plot
 
 
 # In[2]:
@@ -67,13 +68,13 @@ M_HK[0] = x.mean()
 M_DG[0] = x.mean()
 
 
-# In[5]:
+# In[3]:
 
 
 print("")
 
 
-# In[6]:
+# In[4]:
 
 
 start = time.time()
@@ -102,9 +103,24 @@ for t in range (1,T_DW ):
 print("Execution time:",time.time()- start)
 
 
-# In[7]:
+# In[8]:
 
 
+clusters = find_clusters(X_DG[:, -1], tolerance=1e-3)
+
+print("Number of clusters:", len(clusters))
+
+for i, cluster in enumerate(clusters):
+
+    print(i + 1,"size =", len(cluster),"opinion =", np.mean(cluster))
+
+
+# In[6]:
+
+
+save_hist_plot(X_HK, 30,filename="hist_opinions_Hegselmann_Krause.png")
+save_hist_plot(X_DW, 30,filename="hist_opinions_Deffuant_Weisbuch.png")
+save_hist_plot(X_DG, 30,filename="hist_opinions_Degroot.png")
 save_opinion_plot(X_HK, filename="final_opinions_Hegselmann_Krause.png")
 save_opinion_plot(X_DW, filename="final_opinions_Deffuant_Weisbuch.png")
 save_opinion_plot(X_DG, filename="final_opinions_Degroot.png")
@@ -113,34 +129,24 @@ save_mean_opinion_plot(M_DW, filename="mean_opinions_Deffuant_Weisbuch.png")
 save_mean_opinion_plot(M_DG, filename="mean_opinions_Degroot.png")
 
 
-# In[8]:
+# In[9]:
 
 
 create_save_video( X_HK,
     filename="Hegselmann_Krause.mp4",
     step=1,
     fps=1)
-
-
-# In[9]:
-
-
 create_save_video( X_DW,
     filename="Deffuant_Weisbuch.mp4",
     step=20000,
     fps=1)
-
-
-# In[12]:
-
-
 create_save_video( X_DG,
     filename="Degroot.mp4",
     step=1,
     fps=1)
 
 
-# In[11]:
+# In[10]:
 
 
 save_run(X_DW)
@@ -150,11 +156,13 @@ save_run(A)
 save_run(W)
 
 
+
+
+
 # In[7]:
 
 
 load_runs()
-
 
 
 

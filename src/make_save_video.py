@@ -143,3 +143,31 @@ def save_mean_opinion_plot(M, filename="mean_opinions.png"):
     print(f"Figure saved: {path}")
 
     return path
+
+
+
+def save_hist_plot(X, Bin, filename="final_opinions.png"):
+    
+    
+
+
+    fig, ax = plt.subplots()
+
+    ax.hist( X[:, -1], bins = Bin)
+
+    ax.set_xlabel("Agent")
+    ax.set_ylabel("Number of agents")
+    ax.set_title("Final state")
+
+    folder = "figures-videos"
+    os.makedirs(folder, exist_ok=True)
+
+    path = os.path.join(folder, filename)
+
+    fig.savefig(path, dpi=300, bbox_inches="tight")
+
+    plt.close(fig)
+
+    print(f"Figure saved: {path}")
+
+    return path
