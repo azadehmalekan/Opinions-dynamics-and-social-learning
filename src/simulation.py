@@ -52,37 +52,8 @@ def Deffuant_Weisbuch_network(x,A, epsilon, mu):
 
 
 
-def Hegselmann_Krause_1(x, epsilon):
 
 
-    # Opinions at time t
-    x_old = x.copy()
-
-    # Opinions at time t+1
-    x_new = np.empty(len(x))
-
-    for i in range(len(x)):
-
-        # Find all confidence neighbors using x(t)
-        neighbors = np.abs(x_old - x_old[i]) <= epsilon
-
-        # Synchronous HK update
-        x_new[i] = np.mean(x_old[neighbors])
-
-    mean_X = x_new.mean()
-
-    return x_new, mean_X
-
-
-def Hegselmann_Krause(x, epsilon):
-
-
-    # Synchronous HK update
-    x_new = get_neighbors_HK(x, epsilon)
-
-    mean_X = x_new.mean()
-
-    return x_new, mean_X
 
 
 @njit
