@@ -1,0 +1,11 @@
+N = 1000
+mu = 0.01
+mu_dg = 0.01
+epsilon = 0.1
+T_DW = 2_000_000
+T_HK = 1_00
+T_DG= 1_000
+p = 0.3
+K = 10
+N_init = 5
+edge_add = 3
