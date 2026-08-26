@@ -175,21 +175,142 @@ def weight_matrix_DG(N, mu_dg):
 
     return W
 
+
+
+
+
+# ============================================================
+# Find clusters and isolated agents
+# ============================================================
+
+
 def find_clusters(x, tolerance=1e-3):
 
-    x_sorted = np.sort(x)
+    x_sorted = np.sort(np.asarray(x))
+
+    if len(x_sorted) == 0:
+        return []
 
     clusters = []
-    current_cluster = [x_sorted[0]]
 
-    for value in x_sorted[1:]:
+    start = 0
 
-        if abs(value - current_cluster[-1]) <= tolerance:
-            current_cluster.append(value)
-        else:
-            clusters.append(current_cluster)
-            current_cluster = [value]
+    for i in range(1, len(x_sorted)):
 
-    clusters.append(current_cluster)
+        if abs(x_sorted[i] - x_sorted[i - 1]) > tolerance:
+
+            clusters.append(x_sorted[start:i])
+
+            start = i
+
+    # Add the last cluster
+    clusters.append(x_sorted[start:])
 
     return clusters
+
+
+
+def check_convergence(x_old,x_new,tolerance_consensus,tolerance_stationary):
+
+    spread = x_new.max() - x_new.min()
+
+    change = np.max(np.abs(x_new - x_old))
+    #print("change:",change)
+
+    # Consensus
+    if spread < tolerance_consensus:
+        return "consensus"
+
+    # Stationary state
+    if change < tolerance_stationary:
+        return "stationary"
+
+    # Still evolving
+    return "continue"
+
+
+
+def check_convergence_DW(x_old,x_new,t,tolerance_consensus,
+
+                          tolerance_stationary,window,cluster_tolerance,previous_number_clusters,
+                          previous_centers,stable_windows,required_stable_windows):
+
+    # ========================================================
+    # 1. Check consensus
+    # ========================================================
+
+    spread = x_new.max() - x_new.min()
+
+    if spread < tolerance_consensus:
+
+        return ("consensus",stable_windows,len(previous_centers) if previous_centers is not None else 0,previous_centers)
+
+
+    # ========================================================
+    # 2. Check cluster stability
+    # ========================================================
+
+    if t % window != 0:
+
+        return ("continue",stable_windows,previous_number_clusters, previous_centers)
+
+
+    # --------------------------------------------------------
+    # Find clusters
+    # --------------------------------------------------------
+
+    clusters = find_clusters(x_new,tolerance=cluster_tolerance)
+
+    number_clusters = len(clusters)
+
+
+    # --------------------------------------------------------
+    # Calculate cluster centers
+    # --------------------------------------------------------
+
+    centers = np.array([np.mean(cluster)for cluster in clusters])
+
+
+    # ========================================================
+    # Compare with previous window
+    # ========================================================
+
+    if previous_number_clusters == number_clusters:
+
+        if number_clusters > 0:
+
+            center_change = np.max(np.abs(centers - previous_centers))
+
+        else:
+
+            center_change = 0.0
+
+
+        if center_change < tolerance_stationary:
+
+            stable_windows += 1
+
+        else:
+
+            stable_windows = 0
+
+    else:
+
+        stable_windows = 0
+
+
+    # --------------------------------------------------------
+    # Stationary multi-cluster state
+    # --------------------------------------------------------
+
+    if stable_windows >= required_stable_windows:
+
+        return ("stationary",stable_windows,number_clusters,centers)
+
+
+    # --------------------------------------------------------
+    # Continue simulation
+    # --------------------------------------------------------
+
+    return ("continue",stable_windows,number_clusters,centers)
+
